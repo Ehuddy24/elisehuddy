@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candy Jar Guessing Game</title>
+    <style>
+        :root {
+            --pink: #ff6b9d;
+            --purple: #7657d9;
+            --ink: #33264f;
+            --cream: #fffaf3;
+            --green: #2eae76;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Trebuchet MS", Arial, sans-serif;
+            color: var(--ink);
+            background: linear-gradient(135deg, #ffe3ef 0%, #e9e3ff 100%);
+        }
+
+        .game {
+            width: min(920px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 38px 0 52px;
+        }
+
+        header { text-align: center; margin-bottom: 24px; }
+        h1 { margin: 0 0 8px; font-size: clamp(2rem, 5vw, 3.5rem); }
+        header p { margin: 0; font-size: 1.05rem; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, .9);
+            border: 3px solid rgba(118, 87, 217, .16);
+            border-radius: 24px;
+            box-shadow: 0 16px 35px rgba(80, 54, 120, .14);
+            padding: 26px;
+        }
+
+        .round-label { color: var(--purple); font-weight: bold; letter-spacing: .08em; text-transform: uppercase; }
+        h2 { margin: 8px 0 18px; font-size: clamp(1.5rem, 4vw, 2.2rem); }
+
+        .jar-area { text-align: center; }
+        .jar {
+            width: 190px;
+            height: 210px;
+            margin: 4px auto 20px;
+            padding: 34px 17px 15px;
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-end;
+            justify-content: center;
+            gap: 5px;
+            border: 6px solid #9bc8dc;
+            border-top: 0;
+            border-radius: 14px 14px 34px 34px;
+            background: linear-gradient(90deg, rgba(255,255,255,.65), rgba(190,232,247,.35), rgba(255,255,255,.7));
+            box-shadow: inset 0 0 18px rgba(77, 155, 190, .2), 0 7px 0 #739cb0;
+        }
+
+        .jar::before {
+            content: "";
+            position: absolute;
+            width: 178px;
+            height: 22px;
+            top: -8px;
+            left: 0;
+            border: 6px solid #739cb0;
+            border-radius: 9px;
+            background: #b9e0ec;
+        }
+
+        .candy { position: relative; flex: 0 0 auto; box-shadow: inset -3px -4px 4px rgba(0,0,0,.15); }
+        .gumdrop {
+            width: 25px;
+            height: 22px;
+            border-radius: 50% 50% 38% 38%;
+            background: radial-gradient(circle at 35% 25%, #ffb4cc 0 8%, transparent 9%), linear-gradient(145deg, #ff7eaa, #e93675);
+        }
+        .gumdrop::after {
+            content: "";
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            top: 5px;
+            left: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.75);
+            box-shadow: 7px 4px rgba(255,255,255,.65), -2px 9px rgba(255,255,255,.5);
+        }
+        .jellybean {
+            width: 29px;
+            height: 18px;
+            border-radius: 58% 42% 58% 42%;
+            background: linear-gradient(145deg, #ffe38b 0%, #ffbd45 50%, #ed7f1c 100%);
+            transform: rotate(-18deg);
+        }
+        .jellybean::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 7px;
+            width: 8px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.55);
+            transform: rotate(18deg);
+        }
+        .chocolate {
+            width: 25px;
+            height: 22px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, transparent 44%, rgba(55,24,15,.35) 45% 52%, transparent 53%), linear-gradient(0deg, transparent 44%, rgba(55,24,15,.35) 45% 52%, transparent 53%), linear-gradient(145deg, #a86a4d, #6b3423);
+        }
+        .mint {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #4a9d8d;
+            border-radius: 50%;
+            background: repeating-conic-gradient(#ffffff 0 18deg, #70d0b6 18deg 36deg);
+            box-shadow: inset -3px -3px 4px rgba(0,0,0,.14);
+        }
+
+        .timer {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 17px;
+            display: grid;
+            place-items: center;
+            border: 7px solid var(--pink);
+            border-radius: 50%;
+            font-size: 1.55rem;
+            font-weight: bold;
+            color: var(--pink);
+        }
+
+        .timer.warning { color: #e45353; border-color: #e45353; animation: pulse .55s infinite alternate; }
+        @keyframes pulse { to { transform: scale(1.08); } }
+
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        .guess-row { display: flex; gap: 10px; }
+        input {
+            width: 100%;
+            min-width: 0;
+            padding: 14px 15px;
+            border: 2px solid #d9cfee;
+            border-radius: 12px;
+            color: var(--ink);
+            font: inherit;
+            font-size: 1.1rem;
+        }
+        input:focus { outline: 3px solid rgba(255,107,157,.28); border-color: var(--pink); }
+        button {
+            border: 0;
+            border-radius: 12px;
+            padding: 12px 18px;
+            color: white;
+            background: var(--purple);
+            font: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        button:hover { filter: brightness(1.08); }
+        button:disabled { cursor: not-allowed; opacity: .5; }
+        .message { min-height: 48px; margin: 17px 0 0; font-weight: bold; text-align: center; }
+        .message.success { color: var(--green); }
+        .message.close { color: var(--purple); }
+
+        .score-card h3 { margin: 0 0 14px; font-size: 1.35rem; }
+        .score-total { margin-bottom: 18px; padding: 14px; border-radius: 14px; background: #f1edff; text-align: center; }
+        .score-total strong { display: block; font-size: 2rem; color: var(--purple); }
+        .history { margin: 0; padding: 0; list-style: none; }
+        .history li { display: flex; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #eee5f6; font-size: .93rem; }
+        .history li:last-child { border-bottom: 0; }
+        .history small { color: #746c84; }
+        .restart { width: 100%; margin-top: 18px; background: var(--pink); }
+
+        @media (max-width: 700px) {
+            .layout { grid-template-columns: 1fr; }
+            .score-card { order: 2; }
+        }
+    </style>
+</head>
+<body>
+    <main class="game">
+        <header>
+            <h1>🍬 Candy Jar Challenge</h1>
+            <p>How many candies are hiding in the jar? You have 10 seconds to guess!</p>
+        </header>
+
+        <div class="layout">
+            <section class="card jar-area" aria-live="polite">
+                <div class="round-label" id="roundLabel">Jar 1 of 5</div>
+                <h2 id="candyName">Gumdrops</h2>
+                <div class="jar" id="jar" aria-label="A jar of candy"></div>
+                <div class="timer" id="timer">10</div>
+                <form id="guessForm">
+                    <label for="guess">Your guess</label>
+                    <div class="guess-row">
+                        <input id="guess" type="number" min="1" max="999" placeholder="Enter a number" required autocomplete="off">
+                        <button type="submit" id="guessButton">Guess</button>
+                    </div>
+                </form>
+                <p class="message" id="message">Make your best guess before time runs out!</p>
+            </section>
+
+            <aside class="card score-card">
+                <h3>📊 Your Results</h3>
+                <div class="score-total">Total closeness<strong id="totalCloseness">0</strong></div>
+                <ul class="history" id="history"><li><small>Your jar results will appear here.</small></li></ul>
+                <button class="restart" id="restartButton" type="button">Restart Game</button>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        const rounds = [
+            { name: "Gumdrops", className: "gumdrop", amount: randomAmount(35, 95) },
+            { name: "Jelly Beans", className: "jellybean", amount: randomAmount(25, 80) },
+            { name: "Chocolate Squares", className: "chocolate", amount: randomAmount(18, 55) },
+            { name: "Mint Candies", className: "mint", amount: randomAmount(30, 90) },
+            { name: "Surprise Candy", className: "gumdrop", amount: randomAmount(40, 110) }
+        ];
+        const roundLabel = document.getElementById("roundLabel");
+        const candyName = document.getElementById("candyName");
+        const jar = document.getElementById("jar");
+        const timer = document.getElementById("timer");
+        const guessForm = document.getElementById("guessForm");
+        const guess = document.getElementById("guess");
+        const guessButton = document.getElementById("guessButton");
+        const message = document.getElementById("message");
+        const history = document.getElementById("history");
+        const totalCloseness = document.getElementById("totalCloseness");
+        const restartButton = document.getElementById("restartButton");
+        let currentRound = 0;
+        let seconds = 10;
+        let timerId;
+        let score = 0;
+        let results = [];
+
+        function randomAmount(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function showJar() {
+            const round = rounds[currentRound];
+            roundLabel.textContent = `Jar ${currentRound + 1} of ${rounds.length}`;
+            candyName.textContent = round.name;
+            jar.innerHTML = "";
+            for (let i = 0; i < Math.min(30, Math.ceil(round.amount / 3)); i++) {
+                const candy = document.createElement("span");
+                candy.className = `candy ${round.className}`;
+                jar.appendChild(candy);
+            }
+            guess.value = "";
+            guess.disabled = false;
+            guessButton.disabled = false;
+            message.className = "message";
+            message.textContent = "Make your best guess before time runs out!";
+            seconds = 10;
+            timer.textContent = seconds;
+            timer.classList.remove("warning");
+            clearInterval(timerId);
+            timerId = setInterval(countDown, 1000);
+            guess.focus();
+        }
+
+        function countDown() {
+            seconds--;
+            timer.textContent = seconds;
+            if (seconds <= 3) timer.classList.add("warning");
+            if (seconds <= 0) finishRound(null);
+        }
+
+        function finishRound(playerGuess) {
+            clearInterval(timerId);
+            const round = rounds[currentRound];
+            const difference = playerGuess === null ? round.amount : Math.abs(round.amount - playerGuess);
+            const closeness = Math.max(0, 100 - difference * 4);
+            score += closeness;
+            results.push({ name: round.name, guess: playerGuess, amount: round.amount, difference, closeness });
+            totalCloseness.textContent = score;
+            guess.disabled = true;
+            guessButton.disabled = true;
+            message.className = `message ${difference === 0 ? "success" : "close"}`;
+            message.textContent = playerGuess === null
+                ? `Time's up! There were ${round.amount} ${round.name.toLowerCase()}.`
+                : difference === 0
+                    ? `Perfect guess! There were exactly ${round.amount}!`
+                    : `There were ${round.amount}. You were off by ${difference}!`;
+            renderHistory();
+            setTimeout(() => {
+                if (currentRound < rounds.length - 1) {
+                    currentRound++;
+                    showJar();
+                } else {
+                    guessForm.style.display = "none";
+                    message.textContent += " All jars complete—check your results!";
+                }
+            }, 1800);
+        }
+
+        function renderHistory() {
+            history.innerHTML = results.map(result => `
+                <li><span><strong>${result.name}</strong><br><small>Guess: ${result.guess ?? "No guess"} · Actual: ${result.amount}</small></span><strong>+${result.closeness}</strong></li>
+            `).join("");
+        }
+
+        guessForm.addEventListener("submit", event => {
+            event.preventDefault();
+            const value = Number(guess.value);
+            if (Number.isInteger(value) && value > 0) finishRound(value);
+        });
+
+        restartButton.addEventListener("click", () => {
+            currentRound = 0;
+            score = 0;
+            results = [];
+            totalCloseness.textContent = "0";
+            history.innerHTML = '<li><small>Your jar results will appear here.</small></li>';
+            guessForm.style.display = "block";
+            showJar();
+        });
+
+        showJar();
+    </script>
+</body>
+</html>
